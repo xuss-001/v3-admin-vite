@@ -13,11 +13,19 @@ function logout() {
   isLoggingOut = true
   try {
     useUserStore().logout()
-    router.replace("/login")
+  } catch (error) {
+    // 兜底：store 清理失败时立即解锁并提示错误，但仍继续跳登录页
+    isLoggingOut = false
+    ElMessage.error((error as Error).message || "登出时发生异常")
   } finally {
-    setTimeout(() => {
-      isLoggingOut = false
-    }, 1000)
+    // 无论成功失败都跳转到登录页
+    router.replace("/login").catch(() => {})
+    // 1 秒后解锁，防止并发 401 在跳转过程中再次触发
+    if (isLoggingOut) {
+      setTimeout(() => {
+        isLoggingOut = false
+      }, 1000)
+    }
   }
 }
 

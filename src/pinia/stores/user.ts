@@ -1,7 +1,7 @@
 import { getCurrentUserApi } from "@@/apis/users"
 import { setToken as _setToken, getToken, removeToken } from "@@/utils/local-storage"
 import { pinia } from "@/pinia"
-import { resetRouter } from "@/router"
+import { resetRouter, router } from "@/router"
 import { routerConfig } from "@/router/config"
 import { usePermissionStore } from "./permission"
 import { useTagsViewStore } from "./tags-view"
@@ -34,10 +34,15 @@ export const useUserStore = defineStore("user", () => {
   // 模拟角色变化
   const changeRoles = (role: string) => {
     const newToken = `token-${role}`
-    token.value = newToken
-    _setToken(newToken)
-    // 用刷新页面代替重新登录
-    location.reload()
+    // 先清掉旧状态（角色、用户名、动态路由、标签页），再设置新 token
+    roles.value = []
+    username.value = ""
+    resetRouter()
+    resetTagsView()
+    permissionStore.resetRoutes()
+    setToken(newToken)
+    // 跳转到首页，让路由守卫自动拉取新角色的信息和权限路由
+    router.replace("/")
   }
 
   // 登出
