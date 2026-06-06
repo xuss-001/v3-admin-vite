@@ -12,7 +12,7 @@ type ApiData = ApiResponseData<SelectOption[]>
 
 /** 入参格式，暂时只需要传递 api 函数即可 */
 interface FetchSelectProps {
-  api: (signal: AbortSignal) => Promise<ApiData>
+  api: (signal?: AbortSignal) => Promise<ApiData>
 }
 
 /** 下拉选择器 Composable */
