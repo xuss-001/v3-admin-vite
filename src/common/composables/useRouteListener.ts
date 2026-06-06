@@ -46,6 +46,7 @@ export function useRouteListener() {
   // 组件销毁前移除监听器
   onBeforeUnmount(() => {
     callbackList.forEach(removeRouteListener)
+    callbackList.length = 0
   })
 
   return { listenerRouteChange, removeRouteListener }

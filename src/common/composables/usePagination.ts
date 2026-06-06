@@ -28,6 +28,7 @@ export function usePagination(initPaginationData: PaginationData = {}) {
   // 改变每页显示条数
   const handleSizeChange = (value: number) => {
     paginationData.pageSize = value
+    paginationData.currentPage = 1
   }
 
   return { paginationData, handleCurrentChange, handleSizeChange }

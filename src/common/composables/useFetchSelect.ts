@@ -25,20 +25,39 @@ export function useFetchSelect(props: FetchSelectProps) {
 
   const value = ref<OptionValue>("")
 
-  // 调用接口获取数据
+  const error = ref<Error | null>(null)
+
+  let isUnmounted = false
+
   const loadData = () => {
     loading.value = true
     options.value = []
-    api().then((res) => {
-      options.value = res.data
-    }).finally(() => {
-      loading.value = false
-    })
+    error.value = null
+    api()
+      .then((res) => {
+        if (!isUnmounted) {
+          options.value = res.data
+        }
+      })
+      .catch((err) => {
+        if (!isUnmounted) {
+          error.value = err
+        }
+      })
+      .finally(() => {
+        if (!isUnmounted) {
+          loading.value = false
+        }
+      })
   }
 
   onMounted(() => {
     loadData()
   })
 
-  return { loading, options, value }
+  onBeforeUnmount(() => {
+    isUnmounted = true
+  })
+
+  return { loading, options, value, error, loadData }
 }
