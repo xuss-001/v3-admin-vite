@@ -34,7 +34,8 @@ export const useUserStore = defineStore("user", () => {
   // 模拟角色变化
   const changeRoles = (role: string) => {
     const newToken = `token-${role}`
-    // 先清掉旧状态（角色、用户名、动态路由、标签页），再设置新 token
+    // 先清旧 token，再清内存状态（与 logout 顺序一致），最后设新 token
+    removeToken()
     roles.value = []
     username.value = ""
     resetRouter()
