@@ -44,6 +44,11 @@ export const useSettingsStore = defineStore("settings", () => {
     persistConfig()
   })
 
+  // store 销毁（如 HMR 热重载）时取消挂起的防抖定时器，避免旧实例写入过期数据
+  onScopeDispose(() => {
+    persistConfig.cancel()
+  })
+
   return state
 })
 

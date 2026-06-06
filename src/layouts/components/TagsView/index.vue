@@ -79,7 +79,7 @@ watch(affixTags, (tags) => {
   for (const tag of tags) {
     tag.name && tagsViewStore.addVisitedView(tag)
   }
-})
+}, { deep: true })
 
 /** 添加标签页 */
 function addTags(route: RouteLocationNormalizedGeneric) {
