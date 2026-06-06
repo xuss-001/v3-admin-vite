@@ -232,13 +232,28 @@ export const router = createRouter({
   routes: routerConfig.thirdLevelRouteCache ? flatMultiLevelRoutes(constantRoutes) : constantRoutes
 })
 
-/** 重置路由 */
+/** 收集常驻路由（含子路由）的所有 name，用于 resetRouter 的白名单 */
+function getConstantRouteNames(routes: RouteRecordRaw[]): Set<string> {
+  const names = new Set<string>()
+  const walk = (rs: RouteRecordRaw[]) => {
+    rs.forEach((r) => {
+      if (typeof r.name === "string") names.add(r.name)
+      if (r.children?.length) walk(r.children)
+    })
+  }
+  walk(routes)
+  return names
+}
+
+const constantRouteNames = getConstantRouteNames(constantRoutes)
+
+/** 重置路由：清除所有非常驻路由 */
 export function resetRouter() {
   try {
-    // 注意：所有动态路由路由必须带有 Name 属性，否则可能会不能完全重置干净
+    // 注意：所有动态路由必须带有 Name 属性，否则可能会不能完全重置干净
     router.getRoutes().forEach((route) => {
-      const { name, meta } = route
-      if (name && meta.roles?.length) {
+      const { name } = route
+      if (name && !constantRouteNames.has(name as string)) {
         router.hasRoute(name) && router.removeRoute(name)
       }
     })

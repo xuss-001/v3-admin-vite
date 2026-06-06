@@ -4,7 +4,6 @@ import { pinia } from "@/pinia"
 import { resetRouter } from "@/router"
 import { routerConfig } from "@/router/config"
 import { usePermissionStore } from "./permission"
-import { useSettingsStore } from "./settings"
 import { useTagsViewStore } from "./tags-view"
 
 export const useUserStore = defineStore("user", () => {
@@ -15,8 +14,6 @@ export const useUserStore = defineStore("user", () => {
   const username = ref<string>("")
 
   const tagsViewStore = useTagsViewStore()
-
-  const settingsStore = useSettingsStore()
 
   const permissionStore = usePermissionStore()
 
@@ -59,12 +56,10 @@ export const useUserStore = defineStore("user", () => {
     logout()
   }
 
-  // 重置 Visited Views 和 Cached Views
+  // 重置 Visited Views 和 Cached Views（无论是否开启缓存，登出时必须清空）
   const resetTagsView = () => {
-    if (!settingsStore.cacheTagsView) {
-      tagsViewStore.delAllVisitedViews()
-      tagsViewStore.delAllCachedViews()
-    }
+    tagsViewStore.delAllVisitedViews()
+    tagsViewStore.delAllCachedViews()
   }
 
   return { token, roles, username, setToken, getInfo, changeRoles, logout, resetToken }
