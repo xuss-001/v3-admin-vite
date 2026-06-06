@@ -45,10 +45,13 @@ function wheelScroll({ deltaY }: WheelEvent) {
 
 /** 获取可能需要的宽度 */
 function getWidth() {
+  const contentEl = scrollbarContentRef.value
+  const wrapEl = scrollbarRef.value?.wrapRef
+  if (!contentEl || !wrapEl) return null
   // 可滚动内容的长度
-  const scrollbarContentRefWidth = scrollbarContentRef.value!.clientWidth
+  const scrollbarContentRefWidth = contentEl.clientWidth
   // 滚动可视区宽度
-  const scrollbarRefWidth = scrollbarRef.value!.wrapRef!.clientWidth
+  const scrollbarRefWidth = wrapEl.clientWidth
   // 最后剩余可滚动的宽度
   const lastDistance = scrollbarContentRefWidth - scrollbarRefWidth - currentScrollLeft
 
@@ -57,8 +60,10 @@ function getWidth() {
 
 /** 左右滚动 */
 function scrollTo(direction: "left" | "right", distance: number = translateDistance) {
+  const size = getWidth()
+  if (!size) return
   let scrollLeft = 0
-  const { scrollbarContentRefWidth, scrollbarRefWidth, lastDistance } = getWidth()
+  const { scrollbarContentRefWidth, scrollbarRefWidth, lastDistance } = size
   // 没有横向滚动条，直接结束
   if (scrollbarRefWidth > scrollbarContentRefWidth) return
   if (direction === "left") {
@@ -66,12 +71,15 @@ function scrollTo(direction: "left" | "right", distance: number = translateDista
   } else {
     scrollLeft = Math.min(currentScrollLeft + distance, currentScrollLeft + lastDistance)
   }
-  scrollbarRef.value!.setScrollLeft(scrollLeft)
+  scrollbarRef.value?.setScrollLeft(scrollLeft)
 }
 
 /** 移动到目标位置 */
 function moveTo() {
-  const tagRefs = props.tagRefs!
+  const tagRefs = props.tagRefs
+  if (!tagRefs) return
+  const size = getWidth()
+  if (!size) return
   for (let i = 0; i < tagRefs.length; i++) {
     // @ts-expect-error ignore
     if (route.path === tagRefs[i].$props.to.path) {
@@ -79,7 +87,7 @@ function moveTo() {
       const el: HTMLElement = tagRefs[i].$el
       const offsetWidth = el.offsetWidth
       const offsetLeft = el.offsetLeft
-      const { scrollbarRefWidth } = getWidth()
+      const { scrollbarRefWidth } = size
       // 当前 tag 在可视区域左边时
       if (offsetLeft < currentScrollLeft) {
         const distance = currentScrollLeft - offsetLeft

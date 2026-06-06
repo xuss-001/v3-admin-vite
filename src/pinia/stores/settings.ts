@@ -21,12 +21,6 @@ export const useSettingsStore = defineStore("settings", () => {
     const refValue = ref(value)
     // @ts-expect-error ignore
     state[key as SettingsStoreKey] = refValue
-    // 监听每个响应式变量
-    watch(refValue, () => {
-      // 缓存
-      const settings = getCacheData()
-      setLayoutsConfig(settings)
-    })
   }
 
   // 获取要缓存的数据：将 state 对象转化为 settings 对象
@@ -38,6 +32,11 @@ export const useSettingsStore = defineStore("settings", () => {
     }
     return settings
   }
+
+  // 统一监听所有配置项的变化，缓存到 localStorage
+  watchEffect(() => {
+    setLayoutsConfig(getCacheData())
+  })
 
   return state
 })

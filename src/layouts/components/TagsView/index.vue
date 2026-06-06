@@ -112,7 +112,14 @@ function closeAllTags(view: TagView) {
   tagsViewStore.delAllVisitedViews()
   tagsViewStore.delAllCachedViews()
   if (affixTags.some(tag => tag.path === route.path)) return
-  toLastView(tagsViewStore.visitedViews, view)
+  const latestAffix = affixTags.slice(-1)[0]
+  if (latestAffix?.fullPath !== undefined) {
+    router.push(latestAffix.fullPath)
+  } else if (view.name === "Dashboard") {
+    router.push({ path: `/redirect${view.path}`, query: view.query })
+  } else {
+    router.push("/")
+  }
 }
 
 /** 跳转到最后一个标签页 */

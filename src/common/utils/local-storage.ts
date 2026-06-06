@@ -62,12 +62,11 @@ export function getVisitedViews() {
 }
 
 export function setVisitedViews(views: TagView[]) {
-  views.forEach((view) => {
-    // 删除不必要的属性，防止 JSON.stringify 处理到循环引用
-    delete view.matched
-    delete view.redirectedFrom
+  const serializableViews = views.map((view) => {
+    const { matched, redirectedFrom, ...rest } = view
+    return rest
   })
-  localStorage.setItem(CacheKey.VISITED_VIEWS, JSON.stringify(views))
+  localStorage.setItem(CacheKey.VISITED_VIEWS, JSON.stringify(serializableViews))
 }
 
 export function getCachedViews() {

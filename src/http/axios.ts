@@ -2,8 +2,8 @@ import type { AxiosInstance, AxiosRequestConfig } from "axios"
 import { getToken } from "@@/utils/local-storage"
 import axios from "axios"
 import { get, merge } from "lodash-es"
-import { router } from "@/router"
 import { useUserStore } from "@/pinia/stores/user"
+import { router } from "@/router"
 
 let isLoggingOut = false
 
