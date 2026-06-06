@@ -33,9 +33,6 @@ const left = ref(0)
 /** 当前正在右键操作的标签页 */
 const selectedTag = ref<TagView>({})
 
-/** 固定的标签页 */
-let affixTags: TagView[] = []
-
 /** 判断标签页是否激活 */
 function isActive(tag: TagView) {
   return tag.path === route.path
@@ -67,14 +64,22 @@ function filterAffixTags(routes: RouteRecordRaw[], basePath = "/") {
   return tags
 }
 
+/** 固定的标签页（实时计算，感知权限路由变化） */
+const affixTags = computed(() => filterAffixTags(permissionStore.routes))
+
 /** 初始化标签页 */
 function initTags() {
-  affixTags = filterAffixTags(permissionStore.routes)
-  for (const tag of affixTags) {
-    // 必须含有 name 属性
+  for (const tag of affixTags.value) {
     tag.name && tagsViewStore.addVisitedView(tag)
   }
 }
+
+/** 当权限路由加载后新增带 affix 的标签时，自动补到 visitedViews */
+watch(affixTags, (tags) => {
+  for (const tag of tags) {
+    tag.name && tagsViewStore.addVisitedView(tag)
+  }
+})
 
 /** 添加标签页 */
 function addTags(route: RouteLocationNormalizedGeneric) {
@@ -111,8 +116,9 @@ function closeOthersTags() {
 function closeAllTags(view: TagView) {
   tagsViewStore.delAllVisitedViews()
   tagsViewStore.delAllCachedViews()
-  if (affixTags.some(tag => tag.path === route.path)) return
-  const latestAffix = affixTags.slice(-1)[0]
+  const tags = affixTags.value
+  if (tags.some(tag => tag.path === route.path)) return
+  const latestAffix = tags.slice(-1)[0]
   if (latestAffix?.fullPath !== undefined) {
     router.push(latestAffix.fullPath)
   } else if (view.name === "Dashboard") {

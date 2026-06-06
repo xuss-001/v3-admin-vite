@@ -1,6 +1,7 @@
 import type { Ref } from "vue"
 import type { LayoutsConfig } from "@/layouts/config"
 import { setLayoutsConfig } from "@@/utils/local-storage"
+import { debounce } from "lodash-es"
 import { layoutsConfig } from "@/layouts/config"
 import { pinia } from "@/pinia"
 
@@ -33,9 +34,14 @@ export const useSettingsStore = defineStore("settings", () => {
     return settings
   }
 
+  // 防抖写入 localStorage，避免连续操作时频繁 IO
+  const persistConfig = debounce(() => {
+    setLayoutsConfig(getCacheData())
+  }, 200)
+
   // 统一监听所有配置项的变化，缓存到 localStorage
   watchEffect(() => {
-    setLayoutsConfig(getCacheData())
+    persistConfig()
   })
 
   return state
