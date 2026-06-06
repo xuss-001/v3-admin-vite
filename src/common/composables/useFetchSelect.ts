@@ -28,26 +28,28 @@ export function useFetchSelect(props: FetchSelectProps) {
   const error = ref<Error | null>(null)
 
   let isUnmounted = false
+  let requestId = 0
 
   const loadData = () => {
+    const currentId = ++requestId
     loading.value = true
     options.value = []
     error.value = null
     api()
       .then((res) => {
-        if (!isUnmounted) {
-          options.value = res.data
-        }
+        if (isUnmounted) return
+        if (currentId !== requestId) return
+        options.value = res.data
       })
       .catch((err) => {
-        if (!isUnmounted) {
-          error.value = err
-        }
+        if (isUnmounted) return
+        if (currentId !== requestId) return
+        error.value = err
       })
       .finally(() => {
-        if (!isUnmounted) {
-          loading.value = false
-        }
+        if (isUnmounted) return
+        if (currentId !== requestId) return
+        loading.value = false
       })
   }
 

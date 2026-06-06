@@ -2,7 +2,7 @@
 import { useFetchSelect } from "@@/composables/useFetchSelect"
 import { getSelectDataApi } from "./apis/use-fetch-select"
 
-const { loading, options, value } = useFetchSelect({
+const { loading, options, value, error, loadData } = useFetchSelect({
   api: getSelectDataApi
 })
 </script>
@@ -12,9 +12,28 @@ const { loading, options, value } = useFetchSelect({
     <el-alert
       title="示例说明"
       type="primary"
-      description="通过 composable 自动调用 api 后拿到 Select 组件需要的数据并传递给 Select 组件"
+      description="通过 composable 自动调用 api 后拿到 Select 组件需要的数据并传递给 Select 组件。可通过 loadData 手动刷新，error 用于感知接口错误，快速连续调用时已做竞态处理仅保留最新结果。"
       show-icon
     />
+    <el-alert
+      v-if="error"
+      :title="`加载失败：${error.message}`"
+      type="error"
+      show-icon
+      :closable="false"
+      class="error-alert"
+    />
+    <el-card shadow="never" v-loading="loading" class="toolbar-card">
+      <template #header>
+        <div class="card-header">
+          <span>操作区</span>
+          <el-button type="primary" :loading="loading" @click="loadData">
+            刷新数据
+          </el-button>
+        </div>
+      </template>
+      <p>可快速连续点击「刷新数据」触发多次请求，验证只有最新一次结果会生效。</p>
+    </el-card>
     <el-card header="Select 示例" shadow="never" v-loading="loading">
       <el-select v-model="value" filterable>
         <el-option v-for="(item, index) in options" v-bind="item" :key="index" placeholder="请选择" />
@@ -33,5 +52,16 @@ const { loading, options, value } = useFetchSelect({
 
 .el-card {
   margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toolbar-card p {
+  margin: 0;
+  color: var(--el-text-color-secondary);
 }
 </style>
