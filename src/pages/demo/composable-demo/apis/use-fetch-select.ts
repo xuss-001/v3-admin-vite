@@ -22,18 +22,23 @@ const SELECT_RESPONSE_DATA = {
 const ERROR_MESSAGE = "接口发生错误"
 
 /** 模拟接口 */
-export function getSelectDataApi() {
+export function getSelectDataApi(signal: AbortSignal) {
   return new Promise<typeof SELECT_RESPONSE_DATA>((resolve, reject) => {
-    // 模拟接口响应时间 2s
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (Math.random() < 0.8) {
         // 模拟接口调用成功
         resolve(SELECT_RESPONSE_DATA)
       } else {
         // 模拟接口调用出错
-        reject(new Error(ERROR_MESSAGE))
+        const err = new Error(ERROR_MESSAGE)
         ElMessage.error(ERROR_MESSAGE)
+        reject(err)
       }
     }, 2000)
+
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer)
+      reject(new DOMException("Aborted", "AbortError"))
+    })
   })
 }
