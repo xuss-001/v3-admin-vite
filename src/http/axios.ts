@@ -54,11 +54,11 @@ function createInstance() {
         case 401:
           // Token 过期时
           logout()
-          return Promise.reject(new Error("Token 已过期"))
+          return Promise.reject(new Error(apiData.message || "Token 已过期"))
         default:
           // 不是正确的 code
           ElMessage.error(apiData.message || "Error")
-          return Promise.reject(new Error("Error"))
+          return Promise.reject(new Error(apiData.message || "Error"))
       }
     },
     (error) => {

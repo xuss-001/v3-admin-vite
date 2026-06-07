@@ -28,6 +28,9 @@ const loading = ref(false)
 /** 验证码图片 URL */
 const codeUrl = ref("")
 
+/** 验证码请求标识，用于解决竞态（只采用最后一次请求的结果） */
+let captchaRequestId = 0
+
 /** 登录表单数据 */
 const loginFormData: LoginRequestData = reactive({
   username: "admin",
@@ -49,20 +52,25 @@ const loginFormRules: FormRules = {
   ]
 }
 
+/** 判断错误消息是否与验证码相关 */
+function isCaptchaError(msg: string) {
+  return /验证码|captcha/i.test(msg)
+}
+
 /** 登录 */
 function handleLogin() {
+  if (loading.value) return
   loginFormRef.value?.validate((valid) => {
-    if (!valid) {
-      ElMessage.error("表单校验不通过")
-      return
-    }
+    if (!valid) return
     loading.value = true
     loginApi(loginFormData).then(({ data }) => {
       userStore.setToken(data.token)
       router.push(route.query.redirect ? decodeURIComponent(route.query.redirect as string) : "/")
-    }).catch(() => {
+    }).catch((err: Error) => {
       createCode()
-      loginFormData.password = ""
+      if (!isCaptchaError(err.message || "")) {
+        loginFormData.password = ""
+      }
     }).finally(() => {
       loading.value = false
     })
@@ -71,13 +79,13 @@ function handleLogin() {
 
 /** 创建验证码 */
 function createCode() {
-  // 清空已输入的验证码
   loginFormData.code = ""
-  // 清空验证图片
   codeUrl.value = ""
-  // 获取验证码图片
+  const requestId = ++captchaRequestId
   getCaptchaApi().then((res) => {
-    codeUrl.value = res.data
+    if (requestId === captchaRequestId) {
+      codeUrl.value = res.data
+    }
   })
 }
 

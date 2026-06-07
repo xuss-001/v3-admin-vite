@@ -16,6 +16,9 @@ const DEFAULT_OPTIONS = {
   text: "加载中..."
 }
 
+let loadingInstance: LoadingInstance | undefined
+let loadingRefCount = 0
+
 /**
  * @name 全屏加载 Composable
  * @description 传入一个函数 fn，在它执行周期内，加上「全屏」Loading
@@ -24,14 +27,19 @@ const DEFAULT_OPTIONS = {
  * @returns 返回一个新的函数，该函数返回一个 Promise
  */
 export const useFullscreenLoading: UseFullscreenLoading = (fn, options = {}) => {
-  let loadingInstance: LoadingInstance | undefined
   return async (...args) => {
-    try {
+    if (loadingRefCount === 0) {
       loadingInstance = ElLoading.service({ ...DEFAULT_OPTIONS, ...options })
+    }
+    loadingRefCount++
+    try {
       return await fn(...args)
     } finally {
-      loadingInstance?.close()
-      loadingInstance = undefined
+      loadingRefCount--
+      if (loadingRefCount === 0) {
+        loadingInstance?.close()
+        loadingInstance = undefined
+      }
     }
   }
 }
