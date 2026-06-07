@@ -32,8 +32,12 @@ const themeList: ThemeList[] = [
 /** 正在应用的主题名称 */
 const activeThemeName = ref<ThemeName>(getActiveThemeName() || DEFAULT_THEME_NAME)
 
+let initThemeStop: (() => void) | null = null
+
 /** 设置主题 */
-function setTheme({ clientX, clientY }: MouseEvent, value: ThemeName) {
+function setTheme(value: ThemeName, event?: MouseEvent) {
+  const clientX = event?.clientX ?? window.innerWidth / 2
+  const clientY = event?.clientY ?? window.innerHeight / 2
   const maxRadius = Math.hypot(
     Math.max(clientX, window.innerWidth - clientX),
     Math.max(clientY, window.innerHeight - clientY)
@@ -60,12 +64,16 @@ function removeHtmlClass(value: ThemeName) {
 
 /** 初始化 */
 function initTheme() {
-  // watchEffect 来收集副作用
-  watchEffect(() => {
+  if (initThemeStop) return
+  initThemeStop = watchEffect(() => {
     const value = activeThemeName.value
     removeHtmlClass(value)
     addHtmlClass(value)
     setActiveThemeName(value)
+  })
+  getCurrentScope()?.cleanups.push(() => {
+    initThemeStop?.()
+    initThemeStop = null
   })
 }
 

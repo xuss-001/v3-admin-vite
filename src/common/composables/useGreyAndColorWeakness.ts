@@ -6,12 +6,19 @@ const COLOR_WEAKNESS = "color-weakness"
 
 const classList = document.documentElement.classList
 
+let initGreyStop: (() => void) | null = null
+
 /** 初始化 */
 function initGreyAndColorWeakness() {
+  if (initGreyStop) return
   const settingsStore = useSettingsStore()
-  watchEffect(() => {
+  initGreyStop = watchEffect(() => {
     classList.toggle(GREY_MODE, settingsStore.showGreyMode)
     classList.toggle(COLOR_WEAKNESS, settingsStore.showColorWeakness)
+  })
+  getCurrentScope()?.cleanups.push(() => {
+    initGreyStop?.()
+    initGreyStop = null
   })
 }
 

@@ -41,10 +41,20 @@ const switchSettings = {
   "显示色弱模式": showColorWeakness
 }
 
-// 非左侧模式时，Header 都是 fixed 布局
-watchEffect(() => {
-  !isLeft.value && (fixedHeader.value = true)
+let lastFixedHeaderInLeftMode: boolean = fixedHeader.value
+
+watch(isLeft, (newIsLeft, oldIsLeft) => {
+  if (oldIsLeft === true && newIsLeft === false) {
+    lastFixedHeaderInLeftMode = fixedHeader.value
+    fixedHeader.value = true
+  } else if (oldIsLeft === false && newIsLeft === true) {
+    fixedHeader.value = lastFixedHeaderInLeftMode
+  }
 })
+
+if (!isLeft.value) {
+  fixedHeader.value = true
+}
 
 /** 重置项目配置 */
 function resetLayoutsConfig() {

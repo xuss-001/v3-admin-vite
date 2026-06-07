@@ -1,5 +1,6 @@
 import { useRouteListener } from "@@/composables/useRouteListener"
 import { DeviceEnum } from "@@/constants/app-key"
+import { debounce } from "lodash-es"
 import { useAppStore } from "@/pinia/stores/app"
 
 /** 参考 Bootstrap 的响应式设计将最大移动端宽度设置为 992 */
@@ -21,13 +22,13 @@ export function useResize() {
   }
 
   // 用于处理窗口大小变化事件
-  const resizeHandler = () => {
+  const resizeHandler = debounce(() => {
     if (!document.hidden) {
       const _isMobile = isMobile()
       appStore.toggleDevice(_isMobile ? DeviceEnum.Mobile : DeviceEnum.Desktop)
       _isMobile && appStore.closeSidebar(true)
     }
-  }
+  }, 100)
 
   // 监听路由变化，根据设备类型调整布局
   listenerRouteChange(() => {
@@ -51,6 +52,7 @@ export function useResize() {
 
   // 在组件卸载前移除窗口大小变化事件监听器
   onBeforeUnmount(() => {
+    resizeHandler.cancel()
     window.removeEventListener("resize", resizeHandler)
   })
 }

@@ -20,7 +20,7 @@ const { themeList, activeThemeName, setTheme } = useTheme()
           v-for="(theme, index) in themeList"
           :key="index"
           :disabled="activeThemeName === theme.name"
-          @click="(e: MouseEvent) => setTheme(e, theme.name)"
+          @click="(e: MouseEvent) => setTheme(theme.name, e)"
         >
           <span>{{ theme.title }}</span>
         </el-dropdown-item>

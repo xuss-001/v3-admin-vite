@@ -24,13 +24,14 @@ const DEFAULT_OPTIONS = {
  * @returns 返回一个新的函数，该函数返回一个 Promise
  */
 export const useFullscreenLoading: UseFullscreenLoading = (fn, options = {}) => {
-  let loadingInstance: LoadingInstance
+  let loadingInstance: LoadingInstance | undefined
   return async (...args) => {
     try {
       loadingInstance = ElLoading.service({ ...DEFAULT_OPTIONS, ...options })
       return await fn(...args)
     } finally {
-      loadingInstance.close()
+      loadingInstance?.close()
+      loadingInstance = undefined
     }
   }
 }
