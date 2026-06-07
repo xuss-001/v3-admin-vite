@@ -9,15 +9,16 @@ let titleWatchStop: (() => void) | null = null
 function ensureTitleWatch() {
   if (titleWatchStop) return
   titleWatchStop = watch(dynamicTitle, (value, oldValue) => {
-    if (document && value !== oldValue) {
+    if (value !== oldValue) {
       document.title = value
     }
   })
-  getCurrentScope()?.cleanups.push(() => {
-    titleWatchStop?.()
-    titleWatchStop = null
-  })
 }
+
+import.meta.hot?.dispose(() => {
+  titleWatchStop?.()
+  titleWatchStop = null
+})
 
 /** 设置标题 */
 function setTitle(title?: string) {

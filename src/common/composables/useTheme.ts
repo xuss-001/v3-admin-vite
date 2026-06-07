@@ -71,11 +71,12 @@ function initTheme() {
     addHtmlClass(value)
     setActiveThemeName(value)
   })
-  getCurrentScope()?.cleanups.push(() => {
-    initThemeStop?.()
-    initThemeStop = null
-  })
 }
+
+import.meta.hot?.dispose(() => {
+  initThemeStop?.()
+  initThemeStop = null
+})
 
 /** 主题 Composable */
 export function useTheme() {

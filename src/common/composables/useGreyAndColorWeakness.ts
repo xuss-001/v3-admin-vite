@@ -16,11 +16,12 @@ function initGreyAndColorWeakness() {
     classList.toggle(GREY_MODE, settingsStore.showGreyMode)
     classList.toggle(COLOR_WEAKNESS, settingsStore.showColorWeakness)
   })
-  getCurrentScope()?.cleanups.push(() => {
-    initGreyStop?.()
-    initGreyStop = null
-  })
 }
+
+import.meta.hot?.dispose(() => {
+  initGreyStop?.()
+  initGreyStop = null
+})
 
 /** 灰色模式和色弱模式 Composable */
 export function useGreyAndColorWeakness() {
