@@ -40,10 +40,18 @@ const handleSearch = debounce(() => {
   const flatMenus = flatTree(menus.value)
   const _keywords = keyword.value.toLocaleLowerCase().trim()
   result.value = flatMenus.filter(menu => keyword.value ? menu.meta?.title?.toLocaleLowerCase().includes(_keywords) : false)
-  // 默认选中搜索结果的第一项
   const length = result.value?.length
   activeRouteName.value = length > 0 ? result.value[0].name : undefined
 }, 500)
+
+/** 重置所有搜索状态 */
+function resetSearchState() {
+  handleSearch.cancel()
+  keyword.value = ""
+  result.value = []
+  activeRouteName.value = undefined
+  isPressUpOrDown.value = false
+}
 
 /** 将树形菜单扁平化为一维数组，用于菜单搜索 */
 function flatTree(arr: RouteRecordRaw[], result: RouteRecordRaw[] = []) {
@@ -57,11 +65,7 @@ function flatTree(arr: RouteRecordRaw[], result: RouteRecordRaw[] = []) {
 /** 关闭搜索对话框 */
 function handleClose() {
   modelValue.value = false
-  // 延时处理防止用户看到重置数据的操作
-  setTimeout(() => {
-    keyword.value = ""
-    result.value = []
-  }, 200)
+  resetSearchState()
 }
 
 /** 根据下标位置进行滚动 */
@@ -153,7 +157,7 @@ function handleReleaseUpOrDown() {
     class="search-modal__private"
     append-to-body
     @opened="inputRef?.focus()"
-    @closed="inputRef?.blur()"
+    @closed="() => { inputRef?.blur(); resetSearchState() }"
     @keydown.up="handleUp"
     @keydown.down="handleDown"
     @keydown.enter="handleEnter"

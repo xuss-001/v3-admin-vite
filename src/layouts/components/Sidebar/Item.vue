@@ -29,20 +29,18 @@ const theOnlyOneChild = computed(() => {
     case number === 1:
       return showingChildren.value[0]
     default:
-      return { ...item, path: "" }
+      return item
   }
 })
 
 /** 解析路径 */
 function resolvePath(routePath: string) {
-  switch (true) {
-    case isExternal(routePath):
-      return routePath
-    case isExternal(basePath):
-      return basePath
-    default:
-      return path.resolve(basePath, routePath)
-  }
+  if (isExternal(routePath)) return routePath
+  if (isExternal(basePath)) return basePath
+  const safeRoutePath = routePath || ""
+  const safeBasePath = basePath || "/"
+  const resolved = path.resolve(safeBasePath, safeRoutePath)
+  return resolved || "/"
 }
 </script>
 

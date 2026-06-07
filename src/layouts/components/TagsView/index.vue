@@ -21,6 +21,9 @@ const { listenerRouteChange } = useRouteListener()
 /** 标签页组件元素的引用数组 */
 const tagRefs = useTemplateRef<InstanceType<typeof RouterLink>[]>("tagRefs")
 
+/** 右键菜单 DOM 引用 */
+const contextMenuRef = useTemplateRef<HTMLUListElement>("contextMenuRef")
+
 /** 右键菜单的状态 */
 const visible = ref(false)
 
@@ -47,8 +50,8 @@ function isAffix(tag: TagView) {
 function filterAffixTags(routes: RouteRecordRaw[], basePath = "/") {
   const tags: TagView[] = []
   routes.forEach((route) => {
+    const tagPath = path.resolve(basePath, route.path)
     if (isAffix(route)) {
-      const tagPath = path.resolve(basePath, route.path)
       tags.push({
         fullPath: tagPath,
         path: tagPath,
@@ -57,7 +60,7 @@ function filterAffixTags(routes: RouteRecordRaw[], basePath = "/") {
       })
     }
     if (route.children) {
-      const childTags = filterAffixTags(route.children, route.path)
+      const childTags = filterAffixTags(route.children, tagPath)
       tags.push(...childTags)
     }
   })
@@ -113,53 +116,52 @@ function closeOthersTags() {
 }
 
 /** 关闭所有标签页 */
-function closeAllTags(view: TagView) {
+function closeAllTags(_view: TagView) {
   tagsViewStore.delAllVisitedViews()
   tagsViewStore.delAllCachedViews()
   const tags = affixTags.value
-  if (tags.some(tag => tag.path === route.path)) return
-  const latestAffix = tags.slice(-1)[0]
-  if (latestAffix?.fullPath !== undefined) {
-    router.push(latestAffix.fullPath)
-  } else if (view.name === "Dashboard") {
-    router.push({ path: `/redirect${view.path}`, query: view.query })
+  if (tags.length > 0) {
+    if (tags.some(tag => tag.path === route.path)) return
+    const latestAffix = tags[tags.length - 1]
+    const targetPath = latestAffix.fullPath ?? latestAffix.path ?? "/dashboard"
+    router.push(targetPath)
   } else {
-    router.push("/")
+    router.push("/dashboard")
   }
 }
 
 /** 跳转到最后一个标签页 */
-function toLastView(visitedViews: TagView[], view: TagView) {
-  const latestView = visitedViews.slice(-1)[0]
-  const fullPath = latestView?.fullPath
-  if (fullPath !== undefined) {
-    router.push(fullPath)
-  } else {
-    // 如果 TagsView 全部被关闭了，则默认重定向到主页
-    if (view.name === "Dashboard") {
-      // 重新加载主页
-      router.push({ path: `/redirect${view.path}`, query: view.query })
-    } else {
-      router.push("/")
+function toLastView(visitedViews: TagView[], _view: TagView) {
+  if (visitedViews.length > 0) {
+    const latestView = visitedViews[visitedViews.length - 1]
+    const fullPath = latestView.fullPath ?? latestView.path
+    if (fullPath) {
+      router.push(fullPath)
+      return
     }
   }
+  router.push("/dashboard")
 }
 
 /** 打开右键菜单面板 */
 function openMenu(tag: TagView, e: MouseEvent) {
-  const menuMinWidth = 100
-  // 当前页面宽度
-  const offsetWidth = document.body.offsetWidth
-  // 面板的最大左边距
-  const maxLeft = offsetWidth - menuMinWidth
-  // 面板距离鼠标指针的距离
-  const left15 = e.clientX + 10
-  left.value = left15 > maxLeft ? maxLeft : left15
-  top.value = e.clientY
-  // 显示面板
-  visible.value = true
-  // 更新当前正在右键操作的标签页
   selectedTag.value = tag
+  left.value = e.clientX + 10
+  top.value = e.clientY
+  visible.value = true
+  nextTick(() => {
+    const menu = contextMenuRef.value
+    if (!menu) return
+    const menuWidth = menu.offsetWidth
+    const menuHeight = menu.offsetHeight
+    const { innerWidth, innerHeight } = window
+    const maxLeft = innerWidth - menuWidth
+    const maxTop = innerHeight - menuHeight
+    if (left.value > maxLeft) left.value = maxLeft
+    if (top.value > maxTop) top.value = maxTop
+    if (left.value < 0) left.value = 0
+    if (top.value < 0) top.value = 0
+  })
 }
 
 /** 关闭右键菜单面板 */
@@ -198,7 +200,7 @@ listenerRouteChange((route) => {
         </el-icon>
       </router-link>
     </ScrollPane>
-    <ul v-show="visible" class="contextmenu" :style="{ left: `${left}px`, top: `${top}px` }">
+    <ul ref="contextMenuRef" v-show="visible" class="contextmenu" :style="{ left: `${left}px`, top: `${top}px` }">
       <li @click="refreshSelectedTag(selectedTag)">
         刷新
       </li>
