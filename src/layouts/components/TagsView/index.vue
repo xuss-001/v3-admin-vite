@@ -27,6 +27,9 @@ const contextMenuRef = useTemplateRef<HTMLUListElement>("contextMenuRef")
 /** 右键菜单的状态 */
 const visible = ref(false)
 
+/** 右键菜单位置是否已校正完成 */
+const menuReady = ref(false)
+
 /** 右键菜单的 top 位置 */
 const top = ref(0)
 
@@ -69,6 +72,16 @@ function filterAffixTags(routes: RouteRecordRaw[], basePath = "/") {
 
 /** 固定的标签页（实时计算，感知权限路由变化） */
 const affixTags = computed(() => filterAffixTags(permissionStore.routes))
+
+/** 首页兜底路径：优先取固定标签，其次取根路由的 redirect，最终兜底 "/" */
+const homePath = computed(() => {
+  const firstAffix = affixTags.value[0]
+  if (firstAffix?.fullPath) return firstAffix.fullPath
+  if (firstAffix?.path) return firstAffix.path
+  const rootRoute = permissionStore.routes.find(r => r.path === "/")
+  if (typeof rootRoute?.redirect === "string") return rootRoute.redirect
+  return "/"
+})
 
 /** 初始化标签页 */
 function initTags() {
@@ -123,10 +136,10 @@ function closeAllTags(_view: TagView) {
   if (tags.length > 0) {
     if (tags.some(tag => tag.path === route.path)) return
     const latestAffix = tags[tags.length - 1]
-    const targetPath = latestAffix.fullPath ?? latestAffix.path ?? "/dashboard"
+    const targetPath = latestAffix.fullPath ?? latestAffix.path ?? homePath.value
     router.push(targetPath)
   } else {
-    router.push("/dashboard")
+    router.push(homePath.value)
   }
 }
 
@@ -140,7 +153,7 @@ function toLastView(visitedViews: TagView[], _view: TagView) {
       return
     }
   }
-  router.push("/dashboard")
+  router.push(homePath.value)
 }
 
 /** 打开右键菜单面板 */
@@ -148,10 +161,14 @@ function openMenu(tag: TagView, e: MouseEvent) {
   selectedTag.value = tag
   left.value = e.clientX + 10
   top.value = e.clientY
+  menuReady.value = false
   visible.value = true
   nextTick(() => {
     const menu = contextMenuRef.value
-    if (!menu) return
+    if (!menu) {
+      menuReady.value = true
+      return
+    }
     const menuWidth = menu.offsetWidth
     const menuHeight = menu.offsetHeight
     const { innerWidth, innerHeight } = window
@@ -161,12 +178,14 @@ function openMenu(tag: TagView, e: MouseEvent) {
     if (top.value > maxTop) top.value = maxTop
     if (left.value < 0) left.value = 0
     if (top.value < 0) top.value = 0
+    menuReady.value = true
   })
 }
 
 /** 关闭右键菜单面板 */
 function closeMenu() {
   visible.value = false
+  menuReady.value = false
 }
 
 watch(visible, (value) => {
@@ -200,7 +219,7 @@ listenerRouteChange((route) => {
         </el-icon>
       </router-link>
     </ScrollPane>
-    <ul ref="contextMenuRef" v-show="visible" class="contextmenu" :style="{ left: `${left}px`, top: `${top}px` }">
+    <ul ref="contextMenuRef" v-show="visible" class="contextmenu" :class="{ ready: menuReady }" :style="{ left: `${left}px`, top: `${top}px` }">
       <li @click="refreshSelectedTag(selectedTag)">
         刷新
       </li>
@@ -272,6 +291,13 @@ listenerRouteChange((route) => {
     color: var(--v3-tagsview-contextmenu-text-color);
     background-color: var(--v3-tagsview-contextmenu-bg-color);
     box-shadow: var(--v3-tagsview-contextmenu-box-shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s ease;
+    &.ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
     li {
       margin: 0;
       padding: 7px 16px;
